@@ -69,17 +69,38 @@ async function generateGreeting(apiKey: string, userRequest: string) {
     })
   });
 
-  const result = await response.json() as {
+  const responseText = await response.text();
+  let result: {
     choices?: Array<{ message?: { content?: string } }>;
     error?: { message?: string };
+    message?: string;
   };
 
+  try {
+    result = JSON.parse(responseText) as typeof result;
+  } catch {
+    console.error("Deploy API returned non-JSON response:", {
+      status: response.status,
+      body: responseText.slice(0, 1000)
+    });
+    throw new Error(`Deploy API вернул неожиданный ответ (HTTP ${response.status}).`);
+  }
+
   if (!response.ok) {
-    throw new Error(result.error?.message || "DeepSeek API request failed.");
+    const details = result.error?.message || result.message || responseText.slice(0, 1000);
+    console.error("Deploy API request failed:", {
+      status: response.status,
+      statusText: response.statusText,
+      details
+    });
+    throw new Error(`Deploy API error (HTTP ${response.status}): ${details}`);
   }
 
   const greeting = result.choices?.[0]?.message?.content?.trim();
-  if (!greeting) throw new Error("DeepSeek вернул пустой ответ.");
+  if (!greeting) {
+    console.error("Deploy API response contained no greeting:", responseText.slice(0, 1000));
+    throw new Error("Deploy API вернул пустой ответ или неожиданный формат.");
+  }
   return greeting;
 }
 
@@ -156,7 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const greeting = await generateGreeting(apiKey, originalText);
         await sendMessage(token, chatId, `💌 Твоё персональное поздравление:\n\n${greeting}`);
       } catch (error) {
-        console.error("DeepSeek greeting generation failed:", error);
+        console.error("Deploy greeting generation failed:", error);
         await sendMessage(token, chatId, "Не удалось создать поздравление через AI. Попробуй ещё раз немного позже.");
       }
       return res.status(200).json({ ok: true });
