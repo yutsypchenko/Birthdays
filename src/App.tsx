@@ -1,6 +1,4 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { onValue, push, ref, remove, update } from "firebase/database";
-import { database } from "./firebase";
 
 type Birthday = { id: string; name: string; date: string; note?: string };
 const key = "birthday-reminder-items";
@@ -32,55 +30,42 @@ export default function App() {
   const [testResult, setTestResult] = useState("");
 
   useEffect(() => {
-    if (!database) {
-      try { setItems(JSON.parse(localStorage.getItem(key) || "[]")); } catch { setItems([]); }
-      return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(saved)) setItems(saved);
+    } catch {
+      setError("Не вдалося прочитати локально збережені дати.");
     }
-    return onValue(ref(database, "birthdays"), snapshot => {
-      const value = snapshot.val() || {};
-      setItems(Object.entries(value).map(([id, item]) => ({ id, ...(item as Omit<Birthday, "id">) })));
-    }, () => setError("Не вдалося завантажити дані з Firebase."));
   }, []);
 
   const sorted = useMemo(() => items
     .filter(item => item.name.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => daysUntil(a.date) - daysUntil(b.date)), [items, query]);
 
-  async function persist(next: Birthday[]) {
-    if (database) return;
+  function persist(next: Birthday[]) {
     setItems(next);
     localStorage.setItem(key, JSON.stringify(next));
   }
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     if (!name.trim() || !date) return;
     const record = { name: name.trim(), date, note: note.trim() };
-    try {
-      if (database) {
-        if (editing) await update(ref(database, `birthdays/${editing}`), record);
-        else await push(ref(database, "birthdays"), record);
-      } else {
-        const next = editing
-          ? items.map(item => item.id === editing ? { ...item, ...record } : item)
-          : [...items, { id: crypto.randomUUID(), ...record }];
-        await persist(next);
-      }
-      setName(""); setDate(""); setNote(""); setEditing(null);
-    } catch { setError("Не вдалося зберегти запис. Перевірте налаштування Firebase."); }
+    const next = editing
+      ? items.map(item => item.id === editing ? { ...item, ...record } : item)
+      : [...items, { id: crypto.randomUUID(), ...record }];
+    persist(next);
+    setName(""); setDate(""); setNote(""); setEditing(null);
   }
 
   async function sendTestMessage() {\n    setTestingTelegram(true);\n    setTestResult("");\n    try {\n      const response = await fetch("/api/telegram/test", { method: "POST" });\n      const result = await response.json();\n      if (!response.ok) throw new Error(result.error || "Не вдалося надіслати повідомлення.");\n      setTestResult("Тестове повідомлення успішно надіслано в Telegram.");\n    } catch (error) {\n      setTestResult(error instanceof Error ? error.message : "Помилка надсилання. Перевірте налаштування Telegram.");\n    } finally {\n      setTestingTelegram(false);\n    }\n  }\n\n  function edit(item: Birthday) {
     setEditing(item.id); setName(item.name); setDate(item.date); setNote(item.note || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  async function deleteItem(id: string) {
+  function deleteItem(id: string) {
     if (!window.confirm("Видалити цей день народження?")) return;
-    try {
-      if (database) await remove(ref(database, `birthdays/${id}`));
-      else await persist(items.filter(item => item.id !== id));
-    } catch { setError("Не вдалося видалити запис."); }
+    persist(items.filter(item => item.id !== id));
   }
 
   const nextBirthday = sorted[0];
