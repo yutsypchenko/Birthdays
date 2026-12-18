@@ -49,14 +49,14 @@ async function sendMessage(token: string, chatId: number, text: string) {
 }
 
 async function generateGreeting(apiKey: string, userRequest: string) {
-  const response = await fetch("https://api.deepseek.com/chat/completions", {
+  const response = await fetch("https://api-cdn.deploy.com/api/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`
     },
     body: JSON.stringify({
-      model: "deepseek-chat",
+      model: "deepseek-ai/deepseek-v4.1-flash",
       messages: [
         {
           role: "system",
@@ -141,9 +141,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (message.reply_to_message?.text === createPrompt) {
-      const apiKey = process.env.DEEPSEEK_API_KEY;
+      const apiKey = process.env.DEPLOY_API_KEY;
       if (!apiKey) {
-        await sendMessage(token, chatId, "⚙️ Для AI-поздравлений пока не настроен DEEPSEEK_API_KEY. Добавь его в Vercel → Settings → Environment Variables, затем передеплой проект.");
+        await sendMessage(token, chatId, "⚙️ Для AI-поздравлений пока не настроен DEPLOY_API_KEY. Добавь его в Vercel → Settings → Environment Variables, затем передеплой проект.");
         return res.status(200).json({ ok: true });
       }
 
