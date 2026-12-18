@@ -176,7 +176,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         await sendMessage(token, chatId, `💌 Твоё персональное поздравление:\n\n${greeting}`);
       } catch (error) {
         console.error("Deploy greeting generation failed:", error);
-        await sendMessage(token, chatId, "Не удалось создать поздравление через AI. Попробуй ещё раз немного позже.");
+        const rawReason = error instanceof Error ? error.message : "Неизвестная ошибка";
+        const safeReason = rawReason
+          .replace(/Bearer\\s+\\S+/gi, "Bearer [скрыто]")
+          .replace(/sk-[A-Za-z0-9_-]+/g, "[ключ скрыт]")
+          .slice(0, 500);
+        await sendMessage(
+          token,
+          chatId,
+          `⚠️ Не удалось создать поздравление через AI.\\n\\nДиагностика: ${safeReason}`
+        );
       }
       return res.status(200).json({ ok: true });
     }
