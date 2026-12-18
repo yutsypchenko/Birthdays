@@ -59,7 +59,22 @@ export default function App() {
     setName(""); setDate(""); setNote(""); setEditing(null);
   }
 
-  async function sendTestMessage() {\n    setTestingTelegram(true);\n    setTestResult("");\n    try {\n      const response = await fetch("/api/telegram/test", { method: "POST" });\n      const result = await response.json();\n      if (!response.ok) throw new Error(result.error || "Не вдалося надіслати повідомлення.");\n      setTestResult("Тестове повідомлення успішно надіслано в Telegram.");\n    } catch (error) {\n      setTestResult(error instanceof Error ? error.message : "Помилка надсилання. Перевірте налаштування Telegram.");\n    } finally {\n      setTestingTelegram(false);\n    }\n  }\n\n  function edit(item: Birthday) {
+  async function sendTestMessage() {
+    setTestingTelegram(true);
+    setTestResult("");
+    try {
+      const response = await fetch("/api/telegram/test", { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Не вдалося надіслати повідомлення.");
+      setTestResult("Тестове повідомлення успішно надіслано в Telegram.");
+    } catch (error) {
+      setTestResult(error instanceof Error ? error.message : "Помилка надсилання. Перевірте налаштування Telegram.");
+    } finally {
+      setTestingTelegram(false);
+    }
+  }
+
+  function edit(item: Birthday) {
     setEditing(item.id); setName(item.name); setDate(item.date); setNote(item.note || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -87,7 +102,9 @@ export default function App() {
           <label>Ім'я людини<input value={name} onChange={e => setName(e.target.value)} placeholder="Наприклад, Олена" required maxLength={70} /></label>
           <label>Дата народження<input type="date" value={date} onChange={e => setDate(e.target.value)} required /></label>
           <label>Нотатка <span className="optional">(необов'язково)</span><textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Ідея подарунка, побажання..." rows={3} maxLength={240} /></label>
-          <button className="primary-btn" type="submit">{editing ? "Зберегти зміни" : "＋ Додати до календаря"}</button>\n          <button className="telegram-test-btn" type="button" onClick={sendTestMessage} disabled={testingTelegram}>{testingTelegram ? "Надсилаємо..." : "➤ Надіслати тест у Telegram"}</button>\n          {testResult && <p className={testResult.startsWith("Тестове") ? "test-result success" : "test-result"} role="status">{testResult}</p>}
+          <button className="primary-btn" type="submit">{editing ? "Зберегти зміни" : "＋ Додати до календаря"}</button>
+          <button className="telegram-test-btn" type="button" onClick={sendTestMessage} disabled={testingTelegram}>{testingTelegram ? "Надсилаємо..." : "➤ Надіслати тест у Telegram"}</button>
+          {testResult && <p className={testResult.startsWith("Тестове") ? "test-result success" : "test-result"} role="status">{testResult}</p>}
           {editing && <button className="cancel-btn" type="button" onClick={() => { setEditing(null); setName(""); setDate(""); setNote(""); }}>Скасувати</button>}
         </form>
         {error && <p className="error">{error}</p>}
