@@ -103,7 +103,7 @@ export default function App() {
           <label>Дата народження<input type="date" value={date} onChange={e => setDate(e.target.value)} required /></label>
           <label>Нотатка <span className="optional">(необов'язково)</span><textarea value={note} onChange={e => setNote(e.target.value)} placeholder="Ідея подарунка, побажання..." rows={3} maxLength={240} /></label>
           <button className="primary-btn" type="submit">{editing ? "Зберегти зміни" : "＋ Додати до календаря"}</button>
-          <button className="telegram-test-btn" type="button" onClick={sendTestMessage} disabled={testingTelegram}>{testingTelegram ? "Надсилаємо..." : "➤ Надіслати тест у Telegram"}</button>
+          <button className="telegram-test-btn" type="button" onClick={sendTestMessage} disabled={testingTelegram}>{testingTelegram ? "Надсилаємо..." : "➤ Надіслати тест у Telegram"}</button>\n          <p className="telegram-note">Telegram-бот має меню з трьома кнопками, але поки не може читати дні народження з localStorage цього браузера.</p>
           {testResult && <p className={testResult.startsWith("Тестове") ? "test-result success" : "test-result"} role="status">{testResult}</p>}
           {editing && <button className="cancel-btn" type="button" onClick={() => { setEditing(null); setName(""); setDate(""); setNote(""); }}>Скасувати</button>}
         </form>
